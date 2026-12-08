@@ -1,0 +1,789 @@
+<!DOCTYPE html>
+<html lang="en">
+<!-- Link to specific tabs by using their ID in the URL like: options.html#keybinds -->
+
+<head>
+  <title>Options - MuxCut</title>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1" /> 
+  <link rel="icon" href="icons/sponsorcut.svg" type="image/png">
+  
+  <link href="options.css" rel="stylesheet"/>
+
+  <script type="module" src="./main.ts"></script>
+</head>
+
+<body class="sponsorBlockPageBody">
+
+	<div id="options-container">
+
+		<div id="menubar" class="center">
+
+			<div id="title" class="titleBar">
+				<img id="title-bar-logo" src="icons/sponsorcut.svg" class="profilepic" alt="MuxCut logo"/>
+				MuxCut
+				<div id="version"></div>
+			</div>
+
+			<div id="navigation">
+				<div class="tab-heading" data-for="categories">
+Categories
+</div>
+
+<div class="tab-heading" data-for="general" hidden>
+General
+</div>
+
+<div class="tab-heading" data-for="behavior" hidden>
+					Behavior
+				</div>
+
+				<div class="tab-heading" data-for="interface" hidden>
+					Interface
+				</div>
+
+				<div class="tab-heading" data-for="keybinds" hidden>
+					Key Binds
+				</div>
+
+				<div class="tab-heading" data-for="import" hidden>
+					Backup
+				</div>
+
+				<div class="tab-heading" data-for="advanced" hidden>
+					Advanced
+				</div>
+
+<div class="tab-heading" data-for="about">
+About
+</div>
+
+<div class="tab-heading" data-for="notices">
+Third-party notices
+</div>
+
+<div class="tab-heading" data-for="license">
+License
+</div>
+		</div>
+
+<div id="createdBy">
+<div>Created By <a href="https://megacut-web.onrender.com/about-the-developer" target="_blank" rel="noreferrer">Guy Steiff</a></div>
+<div><a id="sbDonate" href="https://buymeacoffee.com/steiff" target="_blank" rel="noreferrer">(Donate)</a></div>
+</div>
+
+					<div id="options">
+
+			
+<div id="general" class="option-group hidden">
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="supportThirdPartySites" type="checkbox">
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="supportThirdPartySites">
+Support 3rd Party YouTube-Sites
+</label>
+</div>
+<div class="small-description">Supported sites: Invidious, CloudTube, Piped, YouTube Kids. To enable support, you must accept the extra permissions.</div>
+</div>
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="skipCountTracking" type="checkbox" checked>
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="skipCountTracking">
+Enable skip count tracking
+</label>
+</div>
+<div class="small-description">Tracks which segments you have skipped to let users know how much their submission has helped others, and used as a metric along with upvotes to ensure spam doesn't get into the database.</div>
+</div>
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="skipCountTrackingIncognito" type="checkbox">
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="skipCountTrackingIncognito">
+Enable skip count tracking in private/incognito tabs
+</label>
+</div>
+</div>
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="storeDownvotes" type="checkbox" checked>
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="storeDownvotes">
+Store segment downvotes
+</label>
+</div>
+<div class="small-description">Any segments you downvote will remain hidden even after refreshing.</div>
+</div>
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="storeDownvotesIncognito" type="checkbox">
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="storeDownvotesIncognito">
+Store segment downvotes in private/incognito tabs
+</label>
+</div>
+</div>
+
+<div class="setting-block">
+<button id="copyDebugInfo" type="button">Copy debug information to clipboard</button>
+<div class="small-description">Copies information to the clipboard to be provided to a developer when raising a bug. Sensitive information such as your user ID, whitelisted channels, and custom server address have been removed. Contains your useragent, browser, operating system, and extension version number.</div>
+</div>
+
+<div class="setting-block">
+<div class="switch-container">
+<label class="switch">
+<input id="betaTestingServer" type="checkbox">
+<span class="slider round"></span>
+</label>
+<label class="switch-label" for="betaTestingServer">
+Enable beta testing server
+</label>
+</div>
+<div class="small-description">Your submissions and votes WILL NOT COUNT towards the main server. Only use this for testing.</div>
+</div>
+
+<div class="setting-block">
+<label class="optionLabel" for="serverAddress">SponsorBlock server address:</label>
+<input id="serverAddress" type="text" placeholder="https://sponsor.ajay.app">
+<div class="small-description">The address SponsorBlock uses to make calls to the server. Unless you have your own server instance, this should not be changed.</div>
+<button id="saveServerAddress" type="button">Save</button>
+<button id="resetServerAddress" type="button">Reset</button>
+</div>
+
+</div>
+<div id="behavior" class="option-group hidden">
+
+				<div id="category-type" data-type="react-CategoryChooserComponent">
+
+				</div>
+
+								<div data-type="toggle" data-sync="showCategoryWithoutPermission" class="hide-when-skip-profile">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showCategoryWithoutPermission" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showCategoryWithoutPermission">
+							__MSG_enableShowCategoryWithoutPermission__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_whatShowCategoryWithoutPermission__</div>
+				</div>
+
+							</div>
+
+			<div id="interface" class="option-group hidden">
+
+				<div data-type="number-change" data-sync="skipNoticeDuration">
+					<label class="number-container">
+						<span class="optionLabel">__MSG_skipNoticeDuration__</span>
+						<input type="number" step="1" min="1">
+					</label>
+	
+					<div class="small-description">__MSG_skipNoticeDurationDescription__</div>
+				</div>
+	
+				<div>
+					<div data-type="toggle" data-sync="showUpcomingNotice">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="showUpcomingNotice" type="checkbox" checked>
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="showUpcomingNotice">
+								__MSG_showUpcomingNotice__
+							</label>
+						</div>
+					</div>
+
+					<br/>
+
+					<div data-type="toggle" data-toggle-type="reverse" data-sync="dontShowNotice">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="dontShowNotice" type="checkbox" checked>
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="dontShowNotice">
+								__MSG_showSkipNotice__
+							</label>
+						</div>
+					</div>
+
+					<div data-type="selector" data-sync="noticeVisibilityMode" data-dependent-on="dontShowNotice">
+						<br/>
+						
+						<label class="optionLabel" for="noticeVisibilityMode">__MSG_noticeVisibilityLabel__:</label>
+	
+						<select id="noticeVisibilityMode" class="selector-element optionsSelector" >
+							<option value="0">__MSG_noticeVisibilityMode0__</option>
+							<option value="1">__MSG_noticeVisibilityMode1__</option>
+							<option value="2">__MSG_noticeVisibilityMode2__</option>
+							<option value="3">__MSG_noticeVisibilityMode3__</option>
+							<option value="4">__MSG_noticeVisibilityMode4__</option>
+						</select>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-sync="showCategoryGuidelines">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showCategoryGuidelines" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showCategoryGuidelines">
+							__MSG_showCategoryGuidelines__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="hideVideoPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="hideVideoPlayerControls" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="hideVideoPlayerControls">
+							__MSG_showButtons__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_hideButtonsDescription__</div>
+				</div>
+
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="hideDeleteButtonPlayerControls" data-dependent-on="hideVideoPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="hideDeleteButtonPlayerControls" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="hideDeleteButtonPlayerControls">
+							__MSG_showDeleteButton__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="hideUploadButtonPlayerControls" data-dependent-on="hideVideoPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="hideUploadButtonPlayerControls" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="hideUploadButtonPlayerControls">
+							__MSG_showUploadButton__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="hideSkipButtonPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="hideSkipButtonPlayerControls" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="hideSkipButtonPlayerControls">
+							__MSG_showSkipButton__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="hideInfoButtonPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="hideInfoButtonPlayerControls" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="hideInfoButtonPlayerControls">
+							__MSG_showInfoButton__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-sync="autoHideInfoButton" data-dependent-on="hideInfoButtonPlayerControls">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="autoHideInfoButton" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="autoHideInfoButton">
+							__MSG_autoHideInfoButton__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-sync="allowScrollingToEdit">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="allowScrollingToEdit" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="allowScrollingToEdit">
+							__MSG_allowScrollingToEdit__
+						</label>
+					</div>
+				</div>
+	
+				<div data-type="toggle" data-sync="audioNotificationOnSkip">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="audioNotificationOnSkip" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="audioNotificationOnSkip">
+							__MSG_audioNotification__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_audioNotificationDescription__</div>
+				</div>
+
+				<div data-type="toggle" data-sync="showTimeWithSkips">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showTimeWithSkips" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showTimeWithSkips">
+							__MSG_showTimeWithSkips__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_showTimeWithSkipsDescription__</div>
+				</div>
+
+				<div>
+					<div data-type="toggle" data-sync="cleanPopup">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="cleanPopup" type="checkbox" checked>
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="cleanPopup">
+								__MSG_cleanPopup__
+							</label>
+						</div>
+					</div>
+
+					<br/>
+
+					<div data-type="toggle" data-sync="hideSegmentCreationInPopup">
+						<div class="switch-container">
+							<label class="switch">
+								<input id="hideSegmentCreationInPopup" type="checkbox" checked>
+								<span class="slider round"></span>
+							</label>
+							<label class="switch-label" for="hideSegmentCreationInPopup">
+								__MSG_hideSegmentCreationInPopup__
+							</label>
+						</div>
+					</div>
+
+					<br />
+
+					<div data-type="selector" data-sync="segmentListDefaultTab">
+						<label class="optionLabel" for="segmentListDefaultTab">__MSG_segmentListDefaultTab__:</label>
+
+						<select id="segmentListDefaultTab" class="selector-element optionsSelector">
+							<option value="0">__MSG_SegmentsCap__</option>
+							<option value="1">__MSG_Chapters__</option>
+						</select>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-sync="darkMode">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="darkMode" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="darkMode">
+							__MSG_darkModeOptionsPage__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-sync="prideTheme">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="prideTheme" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="prideTheme">
+							__MSG_prideTheme__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="showNewFeaturePopups">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showNewFeaturePopups" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showNewFeaturePopups">
+							__MSG_hideNewFeatureUpdates__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="showDonationLink" data-no-safari="true">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showDonationLink" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showDonationLink">
+							__MSG_hideDonationLink__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-toggle-type="reverse" data-sync="showUpsells" data-no-safari="true">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="showUpsell" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="showUpsells">
+							__MSG_hideUpsells__
+						</label>
+					</div>
+				</div>
+
+			</div>
+
+			<div id="keybinds" class="option-group hidden">
+
+				<div data-type="keybind-change" data-sync="skipKeybind">	
+					<label class="optionLabel">__MSG_setSkipShortcut__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="skipToHighlightKeybind">	
+					<label class="optionLabel">__MSG_skip_to_category__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="closeSkipNoticeKeybind">	
+					<label class="optionLabel">__MSG_setCloseSkipNoticeKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="startSponsorKeybind">	
+					<label class="optionLabel">__MSG_setStartSponsorShortcut__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="submitKeybind">	
+					<label class="optionLabel">__MSG_setOpenSubmissionMenuKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="previewKeybind">	
+					<label class="optionLabel">__MSG_setPreviewKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="actuallySubmitKeybind">	
+					<label class="optionLabel">__MSG_setSubmitKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="nextChapterKeybind">	
+					<label class="optionLabel">__MSG_nextChapterKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="previousChapterKeybind">	
+					<label class="optionLabel">__MSG_previousChapterKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="upvoteKeybind">	
+					<label class="optionLabel">__MSG_setUpvoteKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+
+				<div data-type="keybind-change" data-sync="downvoteKeybind">	
+					<label class="optionLabel">__MSG_setDownvoteKeybind__:</label>
+					<div class="inline"></div>
+				</div>
+				
+			</div>
+
+			<div id="import" class="option-group hidden">
+
+				<div data-type="private-text-change" data-sync="userID" data-confirm-message="userIDChangeWarning">
+					<div class="option-button trigger-button">
+						__MSG_changeUserID__
+					</div>
+	
+					<div class="small-description">__MSG_whatChangeUserID__</div>
+	
+					<div class="option-hidden-section hidden spacing indent">
+						<input class="option-text-box" type="text">
+	
+						<div class="option-button text-change-set inline low-profile">
+							__MSG_setUserID__
+						</div>
+					</div>
+				</div>
+
+				<div data-type="react-UnsubmittedVideosComponent"></div>
+	
+				<div data-type="private-text-change" data-sync="*" data-confirm-message="exportOptionsWarning">
+					<h2>__MSG_exportOptions__</h2>
+					
+					<div>
+						<div class="option-button trigger-button inline">
+							__MSG_exportOptionsCopy__
+						</div>
+						<div class="option-button download-button inline">
+							__MSG_exportOptionsDownload__
+						</div>
+						<label for="importOptions" class="option-button inline">
+							__MSG_exportOptionsUpload__
+						</label>
+						<input id="importOptions" type="file" class="upload-button hidden" />
+					</div>
+	
+					<div class="small-description">__MSG_whatExportOptions__</div>
+	
+					<div class="option-hidden-section hidden spacing indent">	
+						<textarea class="option-text-box" rows="10" style="width:80%"></textarea>
+	
+						<div class="option-button text-change-set">
+							__MSG_setOptions__
+						</div>
+					</div>
+				</div>
+
+				<div data-type="private-text-change" data-sync-type="local" data-sync="*" data-confirm-message="exportOptionsWarning">
+					<h2>__MSG_exportOtherData__</h2>
+					
+					<div>
+						<div class="option-button trigger-button inline">
+							__MSG_exportOptionsCopy__
+						</div>
+						<div class="option-button download-button inline">
+							__MSG_exportOptionsDownload__
+						</div>
+						<label for="importLocalOptions" class="option-button inline">
+							__MSG_exportOptionsUpload__
+						</label>
+						<input id="importLocalOptions" type="file" class="upload-button hidden" />
+					</div>
+	
+					<div class="option-hidden-section hidden spacing indent">	
+						<textarea class="option-text-box" rows="10" style="width:80%"></textarea>
+	
+						<div class="option-button text-change-set">
+							__MSG_setOptions__
+						</div>
+					</div>
+				</div>
+
+				<div data-type="button-press" data-sync="resetToDefault" data-confirm-message="confirmResetToDefault">
+					<div class="option-button trigger-button">
+						__MSG_resetToDefault__
+					</div>
+				</div>
+
+			</div>
+
+			<div id="advanced" class="option-group hidden">
+
+				<div id="support-invidious" data-type="toggle" data-sync="supportInvidious">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="supportInvidious" type="checkbox">
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="supportInvidious">
+							__MSG_supportOtherSites__
+						</label>
+					</div>
+	
+					<div class="small-description">(__MSG_supportedSites__ Invidious, CloudTube, Piped, YouTube Kids)</div>
+					<div class="small-description">__MSG_supportOtherSitesDescription__ </div>
+				</div>
+	
+				<div data-type="private-text-change" data-sync="invidiousInstances" data-dependent-on="supportInvidious">
+					<div class="option-button trigger-button">
+						__MSG_addInvidiousInstance__
+					</div>
+	
+					<div class="small-description">__MSG_addInvidiousInstanceDescription__</div>
+	
+					<div class="indent option-hidden-section hidden spacing">
+						<input class="option-text-box" type="text">
+						<div class="inline">
+							<div class="option-button text-change-set inline low-profile">
+								__MSG_add__
+							</div>
+							<div class="option-button text-change-reset inline low-profile">
+								__MSG_cancel__
+							</div>
+						</div>
+					</div>
+
+					<div style="margin-top:15px">
+						<span>__MSG_currentInstances__</span>
+						<span data-type="display" data-sync="invidiousInstances"></span>
+						<div class="option-button invidious-instance-reset spacing hidden">
+							__MSG_resetInvidiousInstance__
+						</div>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-sync="trackViewCount">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="trackViewCount" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="trackViewCount">
+							__MSG_enableViewTracking__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_whatViewTracking__</div>
+				</div>
+	
+				<div data-type="toggle" data-sync="trackViewCountInPrivate" data-dependent-on="trackViewCount" data-private-only="true">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="trackViewCountInPrivate" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="trackViewCountInPrivate">
+							__MSG_enableViewTrackingInPrivate__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="toggle" data-sync="trackDownvotes" data-confirm-on="false" data-confirm-message="trackDownvotesWarning">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="trackDownvotes" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="trackDownvotes">
+							__MSG_enableTrackDownvotes__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_whatTrackDownvotes__</div>
+				</div>
+
+				<div data-type="toggle" data-sync="trackDownvotesInPrivate" data-confirm-on="false">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="trackDownvotesInPrivate" type="checkbox" checked>
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="trackDownvotesInPrivate">
+							__MSG_enableTrackDownvotesInPrivate__
+						</label>
+					</div>
+				</div>
+
+				<div data-type="button-press" data-sync="copyDebugInformation" data-confirm-message="copyDebugInformation">
+					<div class="option-button trigger-button">
+						__MSG_copyDebugInformation__
+					</div>
+	
+					<div class="small-description">__MSG_copyDebugInformationOptions__</div>
+				</div>
+
+				<div data-type="toggle" data-sync="testingServer" data-confirm-message="testingServerWarning" data-no-safari="true">
+					<div class="switch-container">
+						<label class="switch">
+							<input id="testingServer" type="checkbox">
+							<span class="slider round"></span>
+						</label>
+						<label class="switch-label" for="testingServer">
+							__MSG_enableTestingServer__
+						</label>
+					</div>
+	
+					<div class="small-description">__MSG_whatEnableTestingServer__</div>
+				</div>
+	
+				<div data-type="text-change" data-sync="serverAddress" data-dependent-on="testingServer" data-dependent-on-inverted="true">
+					<label class="optionLabel inline">
+						<span class="optionLabel">__MSG_customServerAddress__:</span>
+	
+						<input class="option-text-box" type="text" style="margin-right:10px">
+					</label>
+
+					<div class="small-description">__MSG_customServerAddressDescription__</div>
+	
+					<div class="next-line">
+						<div class="option-button text-change-set inline">
+							__MSG_save__
+						</div>
+		
+						<div class="option-button text-change-reset inline">
+							__MSG_reset__
+						</div>
+					</div>
+				</div>
+
+			</div>
+
+		</div>
+
+	</div>
+
+
+<div class="tab-content" id="categories" hidden>
+  <h2>Category Actions</h2>
+  <p>Choose what MuxCut does for each segment category.</p>
+  <div id="categorySettings"></div>
+</div>
+
+<div class="tab-content" id="about" hidden>
+  <h2>About MuxCut</h2>
+  <p>MuxCut is an independent, local-first browser extension for creating, managing, and submitting sponsor/promotional segment markers on Rumble videos, compatible with the MuxCut segment ecosystem.</p>
+  <p><strong>Developer:</strong> Guy Steiff — electrical engineer and sole developer of the MuxCut and SponsorCut projects. Contact: <a href="mailto:guy.steiff-muxcuthire@bytz.me">guy.steiff-muxcuthire@bytz.me</a>. Support development: <a href="https://buymeacoffee.com/steiff" target="_blank" rel="noopener">Buy Me a Coffee</a>.</p>
+  <h3>Attribution</h3>
+  <p><strong>Based on SponsorBlock</strong> by Ajay Ramachandran and contributors — <a href="https://github.com/sponsorblock/SponsorBlock" target="_blank" rel="noopener">github.com/sponsorblock/SponsorBlock</a>. MuxCut is an independent adaptation inspired by SponsorBlock's category/action model; it is not affiliated with, endorsed by, or sponsored by SponsorBlock, Ajay Ramachandran, or SponsorBlock contributors.</p>
+  <h3>Legal</h3>
+  <p><strong>MuxCut Add-on license:</strong> AGPL-3.0-or-later. Full text in the <code>LICENSE</code> file and <a href="https://www.gnu.org/licenses/agpl-3.0.txt" target="_blank" rel="noopener">gnu.org/licenses/agpl-3.0.txt</a>.</p>
+  <p><strong>SponsorBlock reference:</strong> GPL-3.0-or-later. MuxCut's adaptation inherits GPL-3.0 compatibility; AGPL-3.0-or-later is used for MuxCut to preserve source availability for any network-hosted derivative.</p>
+  <p><strong>No warranty:</strong> MuxCut is provided "as is," without warranty of any kind, to the maximum extent permitted by applicable law. The applicable free-software licenses contain the full warranty disclaimer and limitation-of-liability terms.</p>
+  <p><strong>Third-party notices:</strong> see <code>THIRD_PARTY_NOTICES.md</code>.</p>
+  <p><strong>Full legal rubric:</strong> see the <a href="https://megacut-web.onrender.com/" target="_blank" rel="noopener">MuxCut Web legal page</a> for the complete licensing structure, third-party notices, and responsible-use guidance for the MuxCut ecosystem.</p>
+</div>
+
+<div class="tab-content" id="notices" hidden>
+  <h2>Third-party notices</h2>
+  <p>MuxCut includes third-party components and assets.</p>
+<pre id="thirdPartyNoticesContent" style="white-space: pre-wrap; font-size: 12px; max-height: 400px; overflow-y: auto; background: #1a1a1a; color: #ddd; padding: 12px; border-radius: 6px;">Loading…</pre>
+</div>
+
+<div class="tab-content" id="license" hidden>
+  <h2>License</h2>
+  <p>MuxCut is licensed under the GNU Affero General Public License v3.0 or later.</p>
+<pre id="licenseContent" style="white-space: pre-wrap; font-size: 12px; max-height: 400px; overflow-y: auto; background: #1a1a1a; color: #ddd; padding: 12px; border-radius: 6px;">Loading…</pre>
+</div>
+</body>
+</html>

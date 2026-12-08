@@ -1,0 +1,80 @@
+{
+    "enableThisCategoryFirst": {
+        "message": "Enable the {0} category in the extension options before submitting it."
+    },
+    "category_sponsor": {
+        "message": "Sponsor"
+    },
+    "category_selfpromo": {
+        "message": "Unpaid/Self Promotion"
+    },
+    "category_exclusive_access": {
+        "message": "Exclusive Access"
+    },
+    "category_interaction": {
+        "message": "Interaction Reminder (Subscribe)"
+    },
+    "category_poi_highlight": {
+        "message": "Highlight"
+    },
+    "category_intro": {
+        "message": "Intermission/Intro Animation"
+    },
+    "category_outro": {
+        "message": "Endcards/Credits"
+    },
+    "category_preview": {
+        "message": "Preview/Recap"
+    },
+    "category_hook": {
+        "message": "Hook/Greetings"
+    },
+    "category_filler": {
+        "message": "Tangents/Jokes"
+    },
+    "category_chapter": {
+        "message": "Chapter"
+    },
+    "category_music_offtopic": {
+        "message": "Music: Non-Music Section"
+    },
+    "poiOnlyOneSegment": {
+        "message": "You can only submit one highlight per video."
+    },
+    "to": {
+        "message": "to"
+    },
+    "fullVideoTooltipWarning": {
+        "message": "This segment is longer than 60% of the video. Are you sure this is a sponsor segment?"
+    },
+    "chapterNameTooltipWarning": {
+        "message": "The chapter name contains a category name."
+    },
+    "hookNewFeature": {
+        "message": "Preview/Recap segments will now be skipped from the start of the video."
+    },
+    "SponsorTimeEditScrollNewFeature": {
+        "message": "Scroll over the time fields to fine-tune the timestamps."
+    },
+    "categoryGuidelines": {
+        "message": "Category Guidelines"
+    },
+    "FullDetails": {
+        "message": "Full Guidelines"
+    },
+    "Hide": {
+        "message": "Hide"
+    },
+    "previewSegmentRequired": {
+        "message": "Preview the segment before submitting. Preview keybind: "
+    },
+    "clearThis": {
+        "message": "Are you sure you want to clear this?"
+    },
+    "confirmMSG": {
+        "message": "This action cannot be undone."
+    },
+    "liveOrPremiere": {
+        "message": "You cannot submit segments on a live stream or premiere."
+    }
+}

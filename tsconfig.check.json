@@ -1,0 +1,10 @@
+{
+  "extends": "./.wxt/tsconfig.json",
+  "compilerOptions": {
+    "verbatimModuleSyntax": false,
+    "allowImportingTsExtensions": true,
+    "jsx": "react-jsx",
+    "types": ["chrome"]
+  },
+  "exclude": ["sponsorblock-port"]
+}

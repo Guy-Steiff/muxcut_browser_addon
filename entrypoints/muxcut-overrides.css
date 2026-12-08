@@ -1,0 +1,8 @@
+/* The SponsorCut SVG is already 2x zoomed; do not scale it again. */
+#sponsorSkipLogoSubmissionNotice {
+  transform: none;
+}
+
+.voteButton.hideSegmentSubmitButton {
+  display: none !important;
+}
