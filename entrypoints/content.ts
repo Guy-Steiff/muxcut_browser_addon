@@ -6,6 +6,8 @@ import {
 } from "./lib/rumble";
 import { openMuxCutSubmissionMenu } from "../sponsorblock-port";
 import type { SponsorTime } from "../sponsorblock-port/sponsorblock-src/types";
+import { CategorySkipOption } from "../sponsorblock-port/sponsorblock-src/types";
+import Config from "../sponsorblock-port/sponsorblock-src/config";
 import { ActionType, SponsorHideType } from "../sponsorblock-port/sponsorblock-src/types";
 import "../sponsorblock-port/sponsorblock-public/content.css";
 import "../sponsorblock-port/sponsorblock-public/shared.css";
@@ -186,6 +188,27 @@ export default defineContentScript({
     const isSponsorCategory = (category: string): boolean =>
       category.toLowerCase().includes("sponsor");
 
+    // Map MuxCut category names to SponsorBlock category names used in settings.
+    const MUXCUT_TO_SPONSORBLOCK_CATEGORY: Record<string, string> = {
+      sponsor: "sponsor",
+      self_promotion: "selfpromo",
+      interaction: "interaction",
+      intro: "intro",
+      outro: "outro",
+      filler: "filler",
+      non_music: "music_offtopic"
+    };
+
+    const getCategorySkipOption = (category: string): CategorySkipOption => {
+      const sbName =
+        MUXCUT_TO_SPONSORBLOCK_CATEGORY[category.toLowerCase()] ??
+        category.toLowerCase();
+      const selection = Config.config?.categorySelections?.find(
+        (s) => s.name === sbName
+      );
+      return selection?.option ?? CategorySkipOption.ManualSkip;
+    };
+
     const resolveSegmentEnd = (
       segment: RenderableSegment,
       duration: number
@@ -221,7 +244,14 @@ export default defineContentScript({
       if (activeDraftId) renderMarkersWithRetry();
 
       for (const segment of muxCutSegments) {
-        if (!isSponsorCategory(segment.category)) continue;
+        try {
+          if (getCategorySkipOption(segment.category) !== CategorySkipOption.AutoSkip) {
+            continue;
+          }
+        } catch {
+          // Config not ready — fall back to old sponsor-only behavior
+          if (!isSponsorCategory(segment.category)) continue;
+        }
 
         const end = resolveSegmentEnd(segment, video.duration);
 
@@ -244,6 +274,11 @@ export default defineContentScript({
 
       attachedVideo = video;
       video.addEventListener("timeupdate", handleTimeUpdate);
+      video.addEventListener("play", () => {
+        // Mimic the popup "Add segment" flow: when playback starts (e.g., after
+        // an ad ends), attempt to mount the taskbar controls once.
+        createPlayerControls();
+      });
     };
 
     let playerResizeObserver: ResizeObserver | null = null;
@@ -448,12 +483,29 @@ export default defineContentScript({
         ?.closest(".touched_overlay_item")
         ?.parentElement;
 
-      if (!overlay) return null;
+      if (!overlay) {
+        if (playerControlsAttempts === 0) {
+          console.warn("[MuxCut] getTaskbar: overlay chain failed (first attempt).", {
+            playSvgFound: Boolean(playSvg),
+            playSvgTag: playSvg?.tagName ?? null,
+            touchedOverlayFound: Boolean(playSvg?.closest(".touched_overlay_item")),
+            overlayParentFound: Boolean(
+              playSvg?.closest(".touched_overlay_item")?.parentElement
+            ),
+            isTopFrame: window.self === window.top,
+            href: location.href
+          });
+        }
+        return null;
+      }
 
-      const taskbar = [...overlay.children].find(
-        (child): child is HTMLElement => {
-          if (!(child instanceof HTMLElement)) return false;
+      const overlayRect = overlay.getBoundingClientRect();
+      const children = [...overlay.children].filter(
+        (child): child is HTMLElement => child instanceof HTMLElement
+      );
 
+      const taskbar =
+        children.find((child) => {
           const style = getComputedStyle(child);
           const rect = child.getBoundingClientRect();
 
@@ -464,8 +516,36 @@ export default defineContentScript({
             rect.height > 0 &&
             rect.width > 0
           );
-        }
-      );
+        }) ??
+        children.find((child) => {
+          const rect = child.getBoundingClientRect();
+
+          return (
+            rect.height > 0 &&
+            rect.width > 0 &&
+            Math.abs(rect.bottom - overlayRect.bottom) <= 8
+          );
+        });
+
+      if (!taskbar) {
+        console.warn(
+          "[MuxCut] getTaskbar: no control bar matched. Children:",
+          children.map((child) => {
+            const style = getComputedStyle(child);
+            const rect = child.getBoundingClientRect();
+            return {
+              tag: child.tagName,
+              className: child.className,
+              position: style.position,
+              bottom: style.bottom,
+              rectBottom: rect.bottom,
+              overlayBottom: overlayRect.bottom,
+              height: rect.height,
+              width: rect.width
+            };
+          })
+        );
+      }
 
       return taskbar ?? null;
     };
@@ -527,11 +607,12 @@ export default defineContentScript({
       return button;
     };
 
+    let playerControlsAttempts = 0;
+
     const createPlayerControls = () => {
       const taskbar = getTaskbar();
 
       if (!taskbar) {
-        document.getElementById(CONTROLS_CONTAINER_ID)?.remove();
         return;
       }
 
@@ -577,6 +658,21 @@ export default defineContentScript({
         taskbar.appendChild(container);
       }
     };
+
+
+browser.runtime.onMessage.addListener((message: unknown) => {
+  const msg = message as { type?: string } | null;
+
+  if (msg?.type === "MUXCUT_POPUP_START_SEGMENT") {
+    void startOrEndTimingNewSegment();
+    return;
+  }
+
+  if (msg?.type === "MUXCUT_POPUP_OPEN_SUBMISSION") {
+    void toggleDraftReview();
+    return;
+  }
+});
 
     const scheduleMarkerRetry = () => {
       let attempts = 0;
@@ -1013,6 +1109,7 @@ export default defineContentScript({
           const rate = Number.isFinite(video.playbackRate) && video.playbackRate > 0 ? video.playbackRate : 1;
           const lead = DEFAULT_PREVIEW_LEAD_SECONDS / rate;
           previewSkipTarget = { start, end };
+          hasPreviewedDraft = true;
           video.currentTime = Math.max(0, start - lead);
           if (video.paused) {
             void video.play();
