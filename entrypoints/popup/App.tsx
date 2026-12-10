@@ -19,6 +19,7 @@ import {
   type MuxCutSubmissionSegment
 } from "../lib/muxcut";
 import { formatSeconds, parseTimeInput } from "../lib/format";
+import { ensurePrivacyConsent } from "../lib/consent";
 import {
   isRumbleUrl,
   normalizeExternalId,
@@ -790,6 +791,10 @@ export default function App() {
       setImportPreview(null);
       setImportEditorOpen(false);
       setClipboardStatus(`Saved ${imported} local draft segment(s).`);
+
+      if (imported > 0) {
+        await sendPopupCommand("MUXCUT_POPUP_OPEN_SUBMISSION");
+      }
     } catch (caught) {
       setClipboardStatus(
         caught instanceof Error
@@ -865,6 +870,14 @@ export default function App() {
   const handleSubmit = async () => {
     if (!video || !externalId || !canSubmit) return;
 
+    if (!(await ensurePrivacyConsent())) {
+      setSubmissionStatus("error");
+      setSubmissionMessage(
+        "Submission cancelled. Privacy consent is required before sending data to MuxCut."
+      );
+      return;
+    }
+
     setSubmissionStatus("working");
     setSubmissionMessage(null);
     setError(null);
@@ -873,7 +886,6 @@ export default function App() {
       const result = await submitCanonicalRumbleSet({
         sourceUrl: video.identity.url,
         durationSeconds: duration ?? undefined,
-        submittedBy: "GSM",
         segments: buildSubmissionPlan.segments
       });
 

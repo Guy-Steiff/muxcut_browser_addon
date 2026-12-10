@@ -54,6 +54,10 @@ General
 					Advanced
 				</div>
 
+<div class="tab-heading" data-for="disclaimer">
+Disclaimer
+</div>
+
 <div class="tab-heading" data-for="about">
 About
 </div>
@@ -760,9 +764,59 @@ Enable beta testing server
   <div id="categorySettings"></div>
 </div>
 
+<div class="tab-content" id="disclaimer" hidden>
+  <h2>Disclaimer</h2>
+  <p><a href="https://megacut-web.onrender.com/privacy" target="_blank" rel="noopener noreferrer">Privacy Policy</a></p>
+
+  <p><strong>MuxCut browser addon changes how rumble.com works.</strong></p>
+  <p>
+    This extension adds segment creation, skipping, overlays, and submission
+    controls to Rumble video pages. It reads and changes page content on
+    rumble.com, and it sends only the segments you explicitly
+    create to the MuxCut API.
+  </p>
+
+  <h3>What it does not do</h3>
+  <ul>
+    <li>The extension does not contact Rumble’s private APIs, account systems, or video delivery systems. It operates locally in your browser on pages you open and only changes the page content and video playback controls available to your browser.</li>
+    <li>The extension retrieves segment and video metadata from the MuxCut API. When a new submission is processed, the MuxCut service may use publicly available oEmbed information to create or update the video record.</li>
+    <li>It does not download, re-host, or redistribute Rumble videos.</li>
+    <li>It does not block, remove, or alter Rumble advertisements. It does not bypass paywalls, DRM, or login controls.</li>
+    <li>It does not bulk-scrape Rumble pages or automate browsing.</li>
+    <li>It is not affiliated with, authorized by, approved by, endorsed by, or sponsored by Rumble Inc.</li>
+  </ul>
+
+  <h3>How MuxCut interacts with Rumble</h3>
+  <p>
+    MuxCut does not send additional requests to Rumble’s servers. It operates
+    only on page content already loaded in your browser. It does not crawl,
+    scrape, automate navigation, access private APIs, download or re-host video,
+    or bypass access controls.
+  </p>
+  <p>
+    Segment skipping is a local playback action controlled by your settings.
+    This description is factual and does not claim that Rumble has authorized
+    or approved MuxCut.
+  </p>
+
+  <p>
+    The extension may not work if Rumble changes its website or player. Use of the extension may be restricted by Rumble’s Terms of Service, and Rumble may change or enforce those terms at any time.
+
+You are responsible for complying with Rumble's Terms of Service and
+    applicable law when using this extension. Use it only for content you have
+    the right to annotate or submit.
+  </p>
+
+  <p>
+    By installing or using this extension, you acknowledge that it changes your
+    rumble.com viewing experience and that you are responsible for complying
+    with Rumble's Terms of Service and applicable law.
+  </p>
+</div>
+
 <div class="tab-content" id="about" hidden>
   <h2>About MuxCut</h2>
-  <p>MuxCut is an independent, local-first browser extension for creating, managing, and submitting sponsor/promotional segment markers on Rumble videos, compatible with the MuxCut segment ecosystem.</p>
+  <p>MuxCut is an independent, local-first browser extension for creating, managing, and submitting community segment markers on Rumble videos, compatible with the MuxCut segment ecosystem.</p>
   <p><strong>Developer:</strong> Guy Steiff — electrical engineer and sole developer of the MuxCut and SponsorCut projects. Contact: <a href="mailto:guy.steiff-muxcuthire@bytz.me">guy.steiff-muxcuthire@bytz.me</a>. Support development: <a href="https://buymeacoffee.com/steiff" target="_blank" rel="noopener">Buy Me a Coffee</a>.</p>
   <h3>Attribution</h3>
   <p><strong>Based on SponsorBlock</strong> by Ajay Ramachandran and contributors — <a href="https://github.com/ajayyy/SponsorBlock" target="_blank" rel="noopener">github.com/ajayyy/SponsorBlock</a>. MuxCut includes and adapts portions of SponsorBlock's source code, including components related to segment submission, notices, and associated utility code. MuxCut is an independent project and is not affiliated with, endorsed by, or sponsored by SponsorBlock, Ajay Ramachandran, or SponsorBlock contributors.</p>

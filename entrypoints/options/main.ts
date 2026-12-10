@@ -94,14 +94,17 @@ function showTab(tabId: string) {
 document.querySelectorAll<HTMLElement>(".tab-heading").forEach((heading) => {
   heading.addEventListener("click", () => {
     const target = heading.dataset.for;
-    if (target) showTab(target);
+    if (target) {
+      showTab(target);
+      history.replaceState(null, "", `#${target}`);
+    }
   });
 });
 
 Promise.all([loadActions(), loadColors()]).then(([actions, colors]) =>
   renderCategoryRows(actions, colors)
 );
-showTab("categories");
+showTab(location.hash === "#disclaimer" ? "disclaimer" : "categories");
 
 
 const noticesContent = document.getElementById("thirdPartyNoticesContent");

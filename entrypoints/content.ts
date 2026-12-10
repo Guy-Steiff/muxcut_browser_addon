@@ -1,4 +1,5 @@
 import { submitCanonicalRumbleSet } from "./lib/muxcut";
+import { ensurePrivacyConsent } from "./lib/consent";
 import {
   extractPageIdentity,
   isRumbleUrl,
@@ -54,6 +55,8 @@ export default defineContentScript({
     let muxCutSegments: RenderableSegment[] = [];
     let attachedVideo: HTMLVideoElement | null = null;
     let lastAutoSkipKey: string | null = null;
+    let lastTimeUpdateTime: number | null = null;
+    let isSeeking = false;
     let activeDraftId: string | null = null;
     let previewSkipTarget: { start: number; end: number } | null = null;
     let muxCutDrafts: ActiveDraft[] = [];
@@ -79,7 +82,10 @@ export default defineContentScript({
         if (!sponsorTime) {
           sponsorTime = {
             UUID: uuid,
-            segment: [draft.start ?? 0, draft.end ?? ("" as unknown as number)],
+            segment: [
+              Number.isFinite(draft.start) ? draft.start : NaN,
+              Number.isFinite(draft.end) ? draft.end : NaN
+            ],
             category: draft.category,
             actionType: ActionType.Skip,
             description: "",
@@ -194,6 +200,7 @@ export default defineContentScript({
       self_promotion: "selfpromo",
       interaction: "interaction",
       intro: "intro",
+      intermission: "intermission",
       outro: "outro",
       filler: "filler",
       non_music: "music_offtopic"
@@ -206,7 +213,17 @@ export default defineContentScript({
       const selection = Config.config?.categorySelections?.find(
         (s) => s.name === sbName
       );
-      return selection?.option ?? CategorySkipOption.ManualSkip;
+
+      if (selection?.option !== undefined) {
+        return selection.option;
+      }
+
+      // Intro and intermission should auto-skip by default.
+      if (sbName === "intro" || sbName === "intermission") {
+        return CategorySkipOption.AutoSkip;
+      }
+
+      return CategorySkipOption.ManualSkip;
     };
 
     const resolveSegmentEnd = (
@@ -226,6 +243,8 @@ export default defineContentScript({
       }
 
       const currentTime = video.currentTime;
+      const previousTime = lastTimeUpdateTime;
+      lastTimeUpdateTime = currentTime;
 
       if (previewSkipTarget) {
         if (
@@ -254,12 +273,31 @@ export default defineContentScript({
         }
 
         const end = resolveSegmentEnd(segment, video.duration);
+        const skipKey = `${segment.start}-${end}`;
 
-        if (currentTime >= segment.start && currentTime < end - 0.05) {
-          const skipKey = `${segment.start}-${end}`;
+        // Re-arm a segment after playback moves back before its start.
+        if (lastAutoSkipKey === skipKey && currentTime < segment.start - 0.05) {
+          lastAutoSkipKey = null;
+        }
 
-          if (lastAutoSkipKey === skipKey) return;
+        const crossedStart =
+          (previousTime === null &&
+            Math.abs(currentTime - segment.start) <= 0.25) ||
+          (previousTime !== null &&
+            previousTime <= segment.start &&
+            currentTime >= segment.start);
 
+        // Special case: the video begins at 0 and the segment also begins at 0.
+        // Some players never emit a normal "crossing" frame for this case.
+        const startsAtVideoStart =
+          segment.start <= 0.05 && currentTime <= 0.05;
+
+        // Do not skip when the user seeks directly into the middle of a segment.
+        if (
+          !video.seeking &&
+          (startsAtVideoStart || crossedStart) &&
+          currentTime < end - 0.05
+        ) {
           lastAutoSkipKey = skipKey;
           video.currentTime = Math.min(video.duration, end + 0.01);
           return;
@@ -273,7 +311,18 @@ export default defineContentScript({
       if (!video || video === attachedVideo) return;
 
       attachedVideo = video;
+      lastTimeUpdateTime = video.currentTime;
+      isSeeking = false;
+
       video.addEventListener("timeupdate", handleTimeUpdate);
+      video.addEventListener("seeking", () => {
+        isSeeking = true;
+        lastTimeUpdateTime = video.currentTime;
+      });
+      video.addEventListener("seeked", () => {
+        isSeeking = false;
+        lastTimeUpdateTime = video.currentTime;
+      });
       video.addEventListener("play", () => {
         // Mimic the popup "Add segment" flow: when playback starts (e.g., after
         // an ad ends), attempt to mount the taskbar controls once.
@@ -368,11 +417,17 @@ export default defineContentScript({
     });
     markerDomObserver.observe(document.body, { childList: true, subtree: true });
 
+    let isRenderingMarkers = false;
+
     const renderMarkers = () => {
-      // Prevent the observer from reacting to DOM changes made by this
-      // function. Removing and re-adding the marker container otherwise
-      // creates an endless MutationObserver feedback loop.
+      // Prevent both observers from reacting to DOM changes made by this
+      // function. markerDomObserver must also be disconnected, otherwise a
+      // skipped invalid draft keeps the child count below the expected count
+      // and retriggers rendering forever.
+      if (isRenderingMarkers) return;
+      isRenderingMarkers = true;
       observer?.disconnect();
+      markerDomObserver.disconnect();
 
       try {
         removeMarkers();
@@ -464,12 +519,19 @@ export default defineContentScript({
 
         bar.appendChild(container);
       } finally {
+        isRenderingMarkers = false;
+
         if (observer) {
           observer.observe(document.body, {
             childList: true,
             subtree: true
           });
         }
+
+        markerDomObserver.observe(document.body, {
+          childList: true,
+          subtree: true
+        });
       }
     };
 
@@ -669,7 +731,13 @@ browser.runtime.onMessage.addListener((message: unknown) => {
   }
 
   if (msg?.type === "MUXCUT_POPUP_OPEN_SUBMISSION") {
-    void toggleDraftReview();
+    void (async () => {
+      await loadLocalDrafts();
+
+      if (!isSubmissionMenuOpen()) {
+        await toggleDraftReview();
+      }
+    })();
     return;
   }
 });
@@ -698,7 +766,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       if (!response?.ok) {
         console.warn(
-          "[MuxCut Rumble Segments] MuxCut fetch failed:",
+          "[MuxCut browser addon] MuxCut fetch failed:",
           response?.error ?? "Unknown error"
         );
         muxCutSegments = [];
@@ -735,7 +803,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         await loadMuxCutSegments(externalId);
       } catch (error) {
         console.warn(
-          "[MuxCut Rumble Segments] Could not auto-load segments",
+          "[MuxCut browser addon] Could not auto-load segments",
           error
         );
       }
@@ -744,7 +812,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         await loadLocalDrafts(externalId);
       } catch (error) {
         console.warn(
-          "[MuxCut Rumble Segments] Could not auto-load local drafts",
+          "[MuxCut browser addon] Could not auto-load local drafts",
           error
         );
       }
@@ -794,7 +862,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       if (!identity.externalId) {
         console.warn(
-          "[MuxCut Rumble Segments] Cannot create a draft without a canonical external ID."
+          "[MuxCut browser addon] Cannot create a draft without a canonical external ID."
         );
         return;
       }
@@ -835,7 +903,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       if (!identity.externalId) {
         console.warn(
-          "[MuxCut Rumble Segments] Cannot save a draft without a canonical external ID."
+          "[MuxCut browser addon] Cannot save a draft without a canonical external ID."
         );
         return;
       }
@@ -882,7 +950,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
         if (!response?.ok) {
           console.warn(
-            "[MuxCut Rumble Segments] Could not save local draft:",
+            "[MuxCut browser addon] Could not save local draft:",
             response?.error ?? "Unknown error"
           );
         } else if (response.segment?.id) {
@@ -892,7 +960,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         }
       } catch (error) {
         console.warn(
-          "[MuxCut Rumble Segments] Could not save local draft:",
+          "[MuxCut browser addon] Could not save local draft:",
           error
         );
       }
@@ -940,7 +1008,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
         if (!response?.ok) {
           console.warn(
-            "[MuxCut Rumble Segments] Could not load local drafts:",
+            "[MuxCut browser addon] Could not load local drafts:",
             response?.error ?? "Unknown error"
           );
           return;
@@ -964,7 +1032,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         refreshSubmissionMenu();
       } catch (error) {
         console.warn(
-          "[MuxCut Rumble Segments] Could not load local drafts:",
+          "[MuxCut browser addon] Could not load local drafts:",
           error
         );
       }
@@ -981,7 +1049,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
           submissionNotice.close(false);
         } catch (error) {
           console.warn(
-            "[MuxCut Rumble Segments] Could not close submission menu:",
+            "[MuxCut browser addon] Could not close submission menu:",
             error
           );
         }
@@ -1116,7 +1184,6 @@ browser.runtime.onMessage.addListener((message: unknown) => {
           }
         },
         updateDraftCategory: (category: string, index: number) => {
-          console.log("[MuxCut] updateDraftCategory fired:", category, "index:", index);
           const draft = muxCutDrafts[index];
           if (draft) {
             draft.category = category;
@@ -1172,6 +1239,13 @@ browser.runtime.onMessage.addListener((message: unknown) => {
               ? attachedVideo.duration
               : undefined;
 
+          if (!(await ensurePrivacyConsent())) {
+            alert(
+              "Submission cancelled. Privacy consent is required before sending data to MuxCut."
+            );
+            return false;
+          }
+
           const wakeUpTimer = setTimeout(() => {
             alert("Hold while the MuxCut service wakes up...");
           }, 5000);
@@ -1182,7 +1256,6 @@ browser.runtime.onMessage.addListener((message: unknown) => {
               payload: {
                 sourceUrl,
                 durationSeconds,
-                submittedBy: "GSM",
                 segments: submissionSegments
               }
             },
@@ -1197,6 +1270,38 @@ browser.runtime.onMessage.addListener((message: unknown) => {
                 return;
               }
               alert(`MuxCut submission ${response.status}: ${response.message}`);
+
+              void (async () => {
+                const submittedDrafts = [...muxCutDrafts];
+
+                muxCutDrafts.length = 0;
+                submissionDraftCache.clear();
+                submissionDraftsArray.length = 0;
+                activeDraftId = null;
+                hasPreviewedDraft = false;
+
+                updateEditButtonsOnPlayer();
+                renderMarkersWithRetry();
+
+                for (const draft of submittedDrafts) {
+                  if (!draft.persisted || !draft.id) continue;
+
+                  try {
+                    await browser.runtime.sendMessage({
+                      type: "MUXCUT_DELETE_LOCAL_DRAFT",
+                      id: draft.id
+                    });
+                  } catch (error) {
+                    console.warn(
+                      "[MuxCut] Could not delete submitted draft:",
+                      error
+                    );
+                  }
+                }
+
+                closeDraftReview();
+                refreshSubmissionMenu();
+              })();
             }
           );
 
@@ -1278,7 +1383,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
     void checkForVideoChange();
     console.debug(
-      "[MuxCut Rumble Segments] Content script active",
+      "[MuxCut browser addon] Content script active",
       buildIdentity()
     );
   }

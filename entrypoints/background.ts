@@ -311,3 +311,10 @@ chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
 
   return true; // keeps the channel open for the async response
 });
+
+// MuxCut: open consent/onboarding page on first install.
+chrome.runtime.onInstalled.addListener((details) => {
+  if (details.reason === "install") {
+    chrome.tabs.create({ url: chrome.runtime.getURL("options.html#disclaimer") });
+  }
+});

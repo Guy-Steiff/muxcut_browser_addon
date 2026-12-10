@@ -3,14 +3,24 @@ import { defineConfig } from "wxt";
 export default defineConfig({
   manifest: {
     default_locale: "en",
-    name: "MuxCut Rumble Segments",
+    name: "MuxCut browser addon",
     description:
-      "Create, manage, import, and export local Rumble video segments using MuxCut-compatible data.",
+      "Adds segment creation, skipping, and submission controls to Rumble video pages. Independent, not affiliated with Rumble.",
     version: "0.1.0",
     options_ui: {
       open_in_tab: true
     },
-    permissions: ["tabs", "storage"],
+    browser_specific_settings: {
+      gecko: {
+        id: "muxcut-rumble@megacut-web.onrender.com",
+        strict_min_version: "127.0",
+        data_collection_permissions: {
+          required: ["websiteContent"],
+          optional: []
+        }
+      }
+    },
+    permissions: ["storage"],
     host_permissions: [
       "https://rumble.com/*",
       "https://www.rumble.com/*",

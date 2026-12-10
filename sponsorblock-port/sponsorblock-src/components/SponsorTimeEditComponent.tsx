@@ -208,8 +208,8 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
                     style={timeDisplayStyle}
                     className="sponsorTimeDisplay"
                     onClick={this.toggleEditTime.bind(this)}>
-                        {getFormattedTime(segment[0], true) +
-                            ((!isNaN(segment[1]) && this.state.selectedActionType !== ActionType.Poi)
+                        {(Number.isFinite(segment[0]) ? getFormattedTime(segment[0], true) : "") +
+                            ((Number.isFinite(segment[1]) && this.state.selectedActionType !== ActionType.Poi)
                                 ? " " + chrome.i18n.getMessage("to") + " " + getFormattedTime(segment[1], true) : "")}
                 </div>
             );
@@ -624,8 +624,13 @@ getCategoryLockedClass(category: string): string {
 
     /** Returns an array in the sponsorTimeEdits form (formatted time string) from a normal seconds sponsor time */
     getFormattedSponsorTimesEdits(sponsorTime: SponsorTime): [string, string] {
-        return [getFormattedTime(sponsorTime.segment[0], true),
-            getFormattedTime(sponsorTime.segment[1], true)];
+        const formatOrBlank = (value: number): string =>
+            Number.isFinite(value) ? getFormattedTime(value, true) : "";
+
+        return [
+            formatOrBlank(sponsorTime.segment[0]),
+            formatOrBlank(sponsorTime.segment[1])
+        ];
     }
 
     lastEditTime = 0;
@@ -651,8 +656,12 @@ getCategoryLockedClass(category: string): string {
         const category = this.categoryOptionRef.current.value as Category
 
         if (this.state.editing) {
-            const startTime = getFormattedTimeToSeconds(this.state.sponsorTimeEdits[0]);
-            const endTime = getFormattedTimeToSeconds(this.state.sponsorTimeEdits[1]);
+            const startTime = this.state.sponsorTimeEdits[0].trim() === ""
+                ? null
+                : getFormattedTimeToSeconds(this.state.sponsorTimeEdits[0]);
+            const endTime = this.state.sponsorTimeEdits[1].trim() === ""
+                ? null
+                : getFormattedTimeToSeconds(this.state.sponsorTimeEdits[1]);
 
             // Change segment time only if the format was correct
             if (startTime !== null && endTime !== null) {
