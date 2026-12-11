@@ -1,8 +1,8 @@
 {
-  "name": "wxt-react-starter",
-  "version": "0.0.0",
+  "name": "muxcut-browser-addon",
+  "version": "0.1.0",
   "private": true,
-  "description": "manifest.json description",
+  "description": "MuxCut browser addon for Rumble video pages",
   "type": "module",
   "scripts": {
     "dev": "wxt",
