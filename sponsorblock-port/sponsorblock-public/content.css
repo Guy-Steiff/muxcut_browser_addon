@@ -301,7 +301,7 @@ div:hover > .sponsorBlockChapterBar {
 .sponsorSkipNoticeParent {
     position: absolute;
 
-	bottom: 100px;
+	bottom: 138px;
 	right: 10px;
 }
 
@@ -999,4 +999,9 @@ input::-webkit-inner-spin-button {
 
 .playerButton.prideTheme:nth-of-type(5) {
 	filter: sepia(100) saturate(100) invert() hue-rotate(35deg);
+}
+
+/* Raise the MuxCut submission menu so its close button clears the PiP control. */
+#submissionNoticeContainer .sponsorSkipNoticeParent {
+    bottom: 138px;
 }

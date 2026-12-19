@@ -1,5 +1,6 @@
 import {
   deleteSegment,
+  listAllLocalDrafts,
   listLocalDrafts,
   saveSegment,
   updateSegment
@@ -108,6 +109,25 @@ export default defineBackground(() => {
 
           const drafts = await listLocalDrafts(externalId);
 
+          sendResponse({ ok: true, drafts });
+        } catch (error) {
+          sendResponse({
+            ok: false,
+            error:
+              error instanceof Error
+                ? error.message
+                : "Could not load local drafts."
+          });
+        }
+      })();
+
+      return true;
+    }
+
+    if (message?.type === "MUXCUT_GET_ALL_LOCAL_DRAFTS") {
+      void (async () => {
+        try {
+          const drafts = await listAllLocalDrafts();
           sendResponse({ ok: true, drafts });
         } catch (error) {
           sendResponse({

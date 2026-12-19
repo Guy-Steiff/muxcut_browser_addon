@@ -190,6 +190,16 @@ export async function listLocalDrafts(
   );
 }
 
+export async function listAllLocalDrafts(): Promise<Segment[]> {
+  const segments = await db.segments.toArray();
+
+  return segments.filter(
+    (segment) =>
+      segment.submissionStatus === "local" ||
+      segment.submissionStatus === "rejected"
+  );
+}
+
 export async function setSegmentEnabled(
   id: string,
   enabled: boolean

@@ -1,0 +1,125 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="64" y2="64" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#3998E8"/>
+      <stop offset="1" stop-color="#3998E8"/>
+    </linearGradient>
+
+    <clipPath id="panelClip">
+      <path d="M19 2.5
+        L45 2.5
+        Q48 2.5 49.5 5.5
+        L53 8
+        L56 8.5
+        Q59 9 59 12
+        L61.5 17
+        Q63 19 61.5 22
+        L61.5 42
+        Q63 45 61.5 47
+        L59 52
+        Q59 55 56 55.5
+        L53 56
+        L49.5 58.5
+        Q48 61.5 45 61.5
+        L19 61.5
+        Q16 61.5 14.5 58.5
+        L11 56
+        L8 55.5
+        Q5 55 5 52
+        L2.5 47
+        Q1 45 2.5 42
+        L2.5 22
+        Q1 19 2.5 17
+        L5 12
+        Q5 9 8 8.5
+        L11 8
+        L14.5 5.5
+        Q16 2.5 19 2.5 Z"/>
+    </clipPath>
+  </defs>
+
+  <path d="M19 2.5
+    L45 2.5
+    Q48 2.5 49.5 5.5
+    L53 8
+    L56 8.5
+    Q59 9 59 12
+    L61.5 17
+    Q63 19 61.5 22
+    L61.5 42
+    Q63 45 61.5 47
+    L59 52
+    Q59 55 56 55.5
+    L53 56
+    L49.5 58.5
+    Q48 61.5 45 61.5
+    L19 61.5
+    Q16 61.5 14.5 58.5
+    L11 56
+    L8 55.5
+    Q5 55 5 52
+    L2.5 47
+    Q1 45 2.5 42
+    L2.5 22
+    Q1 19 2.5 17
+    L5 12
+    Q5 9 8 8.5
+    L11 8
+    L14.5 5.5
+    Q16 2.5 19 2.5 Z"
+    fill="#3998E8"/>
+
+  <g clip-path="url(#panelClip)">
+    <g transform="translate(32 32) scale(1.7) translate(-32 -32)">
+      <path d="M2 9.5 L62 54.5 M62 9.5 L2 54.5"
+        fill="none"
+        stroke="#FFFFFF"
+        stroke-width="5"
+        stroke-linecap="round"/>
+
+      <circle cx="32" cy="32" r="14"
+        fill="#FFEB3B"
+        opacity="0.16"/>
+
+      <circle cx="32" cy="32" r="9"
+        fill="#FFEB3B"/>
+
+      <path d="M29 26.5 L29 37.5 L38 32 Z"
+        fill="#00E676"/>
+    </g>
+  </g>
+
+  <path d="M19 3.25
+    L45 3.25
+    Q47.5 3.25 49 6
+    L52.5 8.75
+    L56 9.25
+    Q58.25 9.5 58.25 12
+    L60.75 17.25
+    Q62 19 60.75 22
+    L60.75 42
+    Q62 45 60.75 46.75
+    L58.25 52
+    Q58.25 54.5 56 54.75
+    L52.5 55.25
+    L49 58
+    Q47.5 60.75 45 60.75
+    L19 60.75
+    Q16.5 60.75 15 58
+    L11.5 55.25
+    L8 54.75
+    Q5.75 54.5 5.75 52
+    L3.25 46.75
+    Q2 45 3.25 42
+    L3.25 22
+    Q2 19 3.25 17.25
+    L5.75 12
+    Q5.75 9.5 8 9.25
+    L11.5 8.75
+    L15 6
+    Q16.5 3.25 19 3.25 Z"
+    fill="none"
+    stroke="#B9E2FF"
+    stroke-opacity="0.55"
+    stroke-width="1.25"/>
+</svg>

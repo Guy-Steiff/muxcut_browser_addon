@@ -110,8 +110,9 @@ export default defineContentScript({
         const endVal = cached?.segment?.[1];
         const startVal = cached?.segment?.[0] ?? 0;
         if (typeof endVal === "number" && Number.isFinite(endVal) && endVal > startVal) {
-          activeDraftId = null;
-          setTimeout(() => updateEditButtonsOnPlayer(), 0);
+          // Do not clear activeDraftId here. The review editor temporarily
+          // fills an open draft with the video duration, and clearing it made
+          // the next Start press create another draft instead of ending this one.
         }
       }
 
@@ -324,10 +325,12 @@ export default defineContentScript({
         lastTimeUpdateTime = video.currentTime;
       });
       video.addEventListener("play", () => {
-        // Mimic the popup "Add segment" flow: when playback starts (e.g., after
-        // an ad ends), attempt to mount the taskbar controls once.
-        createPlayerControls();
+        // The taskbar may mount before or after playback begins, so retry
+        // until it exists rather than depending on a later pause/play cycle.
+        schedulePlayerControls();
       });
+
+      schedulePlayerControls();
     };
 
     let playerResizeObserver: ResizeObserver | null = null;
@@ -355,8 +358,8 @@ export default defineContentScript({
       ].find((element) => {
         const style = getComputedStyle(element);
         return (
-          style.height === "12px" &&
-          style.padding === "3px 0px" &&
+          (style.height === "12px" || style.height === "4px") &&
+          (style.padding === "3px 0px" || style.padding === "0px") &&
           element.firstElementChild?.tagName === "DIV"
         );
       });
@@ -382,7 +385,10 @@ export default defineContentScript({
         );
         const match = cands.find((el) => {
           const cs = getComputedStyle(el);
-          return cs.height === "12px" && cs.padding === "3px 0px";
+          return (
+            (cs.height === "12px" || cs.height === "4px") &&
+            (cs.padding === "3px 0px" || cs.padding === "0px")
+          );
         });
         const sample = cands.slice(0, 3).map(
           (el) => `${getComputedStyle(el).height}/${getComputedStyle(el).padding}`
@@ -403,17 +409,39 @@ export default defineContentScript({
     // Watch for it and render markers the moment it appears — but only when
     // the marker count no longer matches the current segments/drafts, to
     // avoid an infinite render/mutation feedback loop.
-    let lastMarkerCount = -1;
+    const getMarkerSignature = () => JSON.stringify({
+      segments: muxCutSegments.map((segment) => [
+        segment.start,
+        segment.end,
+        segment.category
+      ]),
+      drafts: muxCutDrafts.map((draft) => [
+        draft.id,
+        draft.start,
+        draft.end,
+        draft.category,
+        submissionDraftCache.get(draft.id)?.category ?? draft.category
+      ])
+    });
+
+    let lastMarkerSignature = "";
     const markerDomObserver = new MutationObserver(() => {
       watchPlayerResize();
       const bar = getProgressBar();
       if (!bar || getComputedStyle(bar).position === "static") return;
       const expected = muxCutSegments.length + muxCutDrafts.length;
       const container = document.getElementById(MARKER_CONTAINER_ID);
-      if (container && container.childElementCount === expected) return;
+      const signature = getMarkerSignature();
+      if (
+        container &&
+        container.childElementCount === expected &&
+        signature === lastMarkerSignature
+      ) {
+        return;
+      }
       if (expected === 0 && container) return;
       renderMarkers();
-      lastMarkerCount = expected;
+      lastMarkerSignature = signature;
     });
     markerDomObserver.observe(document.body, { childList: true, subtree: true });
 
@@ -446,6 +474,18 @@ export default defineContentScript({
           : 0;
 
       if (!duration) return;
+
+      console.log("[MuxCut markers]", {
+        duration,
+        segmentCount: muxCutSegments.length,
+        draftCount: muxCutDrafts.length,
+        drafts: muxCutDrafts.map((draft) => ({
+          id: draft.id,
+          start: draft.start,
+          end: draft.end,
+          category: draft.category
+        }))
+      });
 
       const container = document.createElement("div");
       container.id = MARKER_CONTAINER_ID;
@@ -485,9 +525,27 @@ export default defineContentScript({
       }
 
       for (const draft of muxCutDrafts) {
-        const start = Math.max(0, draft.start);
+        const cached = submissionDraftCache.get(draft.id);
+        const cachedStart = cached?.segment?.[0];
+        const cachedEnd = cached?.segment?.[1];
+
+        // Review edits live in submissionDraftCache, while draft.start and
+        // draft.end keep their original persisted values. Prefer the edited
+        // values so the marker matches what the review UI displays.
+        const draftStart =
+          typeof cachedStart === "number" && Number.isFinite(cachedStart)
+            ? cachedStart
+            : draft.start;
+        const start = Math.max(0, draftStart);
+
         let end: number;
-        if (draft.end === null) {
+        if (
+          typeof cachedEnd === "number" &&
+          Number.isFinite(cachedEnd) &&
+          cachedEnd > start
+        ) {
+          end = Math.min(duration, cachedEnd);
+        } else if (draft.end === null) {
           const now = getVideo()?.currentTime ?? draft.start;
           end = Math.max(start, Math.min(now, duration));
         } else {
@@ -518,6 +576,7 @@ export default defineContentScript({
       }
 
         bar.appendChild(container);
+        lastMarkerSignature = getMarkerSignature();
       } finally {
         isRenderingMarkers = false;
 
@@ -541,9 +600,11 @@ export default defineContentScript({
 
     const getTaskbar = (): HTMLElement | null => {
       const playSvg = document.querySelector<SVGElement>(".RumbleSVG-play");
-      const overlay = playSvg
-        ?.closest(".touched_overlay_item")
-        ?.parentElement;
+      const overlay =
+        playSvg?.closest(".touched_overlay_item")?.parentElement ??
+        document.querySelector<HTMLElement>(".touched_overlay_item")
+          ?.parentElement ??
+        null;
 
       if (!overlay) {
         if (playerControlsAttempts === 0) {
@@ -670,29 +731,83 @@ export default defineContentScript({
     };
 
     let playerControlsAttempts = 0;
+    let playerControlsRetryTimer: number | null = null;
+    let playerControlsObserver: MutationObserver | null = null;
+
+    const stopPlayerControlsRetry = () => {
+      if (playerControlsRetryTimer !== null) {
+        window.clearTimeout(playerControlsRetryTimer);
+        playerControlsRetryTimer = null;
+      }
+
+      playerControlsAttempts = 0;
+    };
+
+    const schedulePlayerControls = () => {
+      if (document.getElementById(CONTROLS_CONTAINER_ID)) return;
+      if (playerControlsObserver) return;
+
+      playerControlsAttempts = 0;
+
+      const attempt = () => {
+        createPlayerControls();
+
+        if (document.getElementById(CONTROLS_CONTAINER_ID)) {
+          // Keep the observer alive: Rumble removes and replaces its player
+          // DOM after ads and playback starts.
+          stopPlayerControlsRetry();
+          return;
+        }
+
+        playerControlsAttempts += 1;
+        playerControlsRetryTimer = window.setTimeout(attempt, 250);
+      };
+
+      // Rumble replaces its taskbar when ads start and end. Watching the DOM
+      // catches the new taskbar without depending on another play event.
+      playerControlsObserver = new MutationObserver(() => {
+        createPlayerControls();
+
+        if (document.getElementById(CONTROLS_CONTAINER_ID)) {
+          stopPlayerControlsRetry();
+        }
+      });
+
+      playerControlsObserver.observe(document.body, {
+        childList: true,
+        subtree: true
+      });
+
+      playerControlsRetryTimer = window.setTimeout(attempt, 0);
+    };
 
     const createPlayerControls = () => {
       const taskbar = getTaskbar();
-
-      if (!taskbar) {
-        return;
-      }
+      const floating = !taskbar;
+      const host = taskbar ?? document.body;
 
       let container = document.getElementById(CONTROLS_CONTAINER_ID);
 
-      if (!container || !taskbar.contains(container)) {
+      if (!container || !host.contains(container)) {
         container?.remove();
 
         container = document.createElement("div");
         container.id = CONTROLS_CONTAINER_ID;
 
         Object.assign(container.style, {
-          float: "right",
+          float: floating ? "none" : "right",
+          position: floating ? "fixed" : "",
+          right: floating ? "16px" : "",
+          bottom: floating ? "90px" : "",
+          zIndex: floating ? "2147483647" : "",
           display: "flex",
           alignItems: "center",
           gap: "6px",
           height: "30px",
-          margin: "0 8px 0 8px"
+          margin: floating ? "0" : "0 8px 0 8px",
+          padding: "4px",
+          borderRadius: "8px",
+          background: floating ? "rgba(0, 0, 0, 0.65)" : ""
         });
 
         const startButton = createControlButton(
@@ -717,7 +832,7 @@ export default defineContentScript({
         });
 
         container.append(startButton, reviewButton);
-        taskbar.appendChild(container);
+        host.appendChild(container);
       }
     };
 
@@ -726,7 +841,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
   const msg = message as { type?: string } | null;
 
   if (msg?.type === "MUXCUT_POPUP_START_SEGMENT") {
-    void startOrEndTimingNewSegment();
+    void startOrEndTimingNewSegment(true);
     return;
   }
 
@@ -757,7 +872,63 @@ browser.runtime.onMessage.addListener((message: unknown) => {
       retry();
     };
 
-    const loadMuxCutSegments = async (externalId: string) => {
+    const SEGMENT_FETCH_TOAST_ID = "muxcut-segment-fetch-toast";
+
+    const showSegmentFetchNotice = () => {
+      if (document.getElementById(SEGMENT_FETCH_TOAST_ID)) return;
+
+      const toast = document.createElement("div");
+      toast.id = SEGMENT_FETCH_TOAST_ID;
+      toast.textContent = "Waking MuxCut and fetching segments…";
+      toast.style.cssText = [
+        "position:fixed",
+        "right:20px",
+        "bottom:20px",
+        "z-index:2147483647",
+        "display:flex",
+        "align-items:center",
+        "gap:10px",
+        "padding:10px 14px",
+        "border-radius:10px",
+        "background:rgba(20,20,24,0.92)",
+        "color:#fff",
+        "font:13px/1.4 system-ui,sans-serif",
+        "box-shadow:0 6px 24px rgba(0,0,0,0.35)",
+        "pointer-events:none"
+      ].join(";");
+
+      const spinner = document.createElement("span");
+      spinner.style.cssText = [
+        "width:14px",
+        "height:14px",
+        "border:2px solid rgba(255,255,255,0.25)",
+        "border-top-color:#3998E8",
+        "border-radius:50%",
+        "animation:muxcut-spin 0.8s linear infinite"
+      ].join(";");
+      toast.prepend(spinner);
+
+      const styleId = "muxcut-spin-style";
+      if (!document.getElementById(styleId)) {
+        const style = document.createElement("style");
+        style.id = styleId;
+        style.textContent =
+          "@keyframes muxcut-spin{to{transform:rotate(360deg)}}";
+        document.head.appendChild(style);
+      }
+
+      document.body.appendChild(toast);
+    };
+
+    const hideSegmentFetchNotice = () => {
+      document.getElementById(SEGMENT_FETCH_TOAST_ID)?.remove();
+    };
+
+    const loadMuxCutSegments = (externalId: string) =>
+      loadMuxCutSegmentsInner(externalId).finally(hideSegmentFetchNotice);
+
+    const loadMuxCutSegmentsInner = async (externalId: string) => {
+      showSegmentFetchNotice();
       const response = await browser.runtime.sendMessage({
         type: "MUXCUT_FETCH_SEGMENTS",
         externalId,
@@ -794,7 +965,14 @@ browser.runtime.onMessage.addListener((message: unknown) => {
       removeFloatingButton();
       createPlayerControls();
 
-      if (!externalId || externalId === currentExternalId) return;
+      if (!externalId) {
+        // Rumble sometimes hydrates the canonical video ID after the player
+        // mounts. Keep polling instead of permanently skipping drafts.
+        window.setTimeout(() => void checkForVideoChange(), 500);
+        return;
+      }
+
+      if (externalId === currentExternalId) return;
 
       currentExternalId = externalId;
       hasPreviewedDraft = false;
@@ -846,10 +1024,33 @@ browser.runtime.onMessage.addListener((message: unknown) => {
       }
     };
 
-    async function startOrEndTimingNewSegment(): Promise<void> {
-      if (activeDraftId) {
+    async function startOrEndTimingNewSegment(forceStart = false): Promise<void> {
+      // Only close a draft that is genuinely still recording. A stale
+      // activeDraftId pointing at an already completed draft must not be
+      // "completed" again, or its saved end would be replaced with now.
+      const openDraft =
+        activeDraftId !== null
+          ? muxCutDrafts.find(
+              (draft) => draft.id === activeDraftId && draft.end === null
+            )
+          : null;
+
+      if (forceStart) {
+        console.log("[MuxCut] force-start path", { activeDraftId, openDraft });
+      }
+
+      // The popup's "Add segment" action must always create a new draft.
+      // It must never close or rewrite the previous draft, even if that
+      // draft is still open.
+      if (openDraft && !forceStart) {
         await completeActiveDraft();
         return;
+      }
+
+      // Drop any stale pointer before starting a fresh segment.
+      if (activeDraftId !== null) {
+        activeDraftId = null;
+        updateEditButtonsOnPlayer();
       }
 
       const video = getVideo();
@@ -867,6 +1068,8 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         return;
       }
 
+      // Starting a new segment must never modify a completed draft.
+      // Only the new draft's start is set from the current video time.
       const draftId = typeof crypto !== "undefined" && "randomUUID" in crypto
         ? crypto.randomUUID()
         : `muxcut-${Date.now()}-${Math.random().toString(16).slice(2)}`;
@@ -897,7 +1100,22 @@ browser.runtime.onMessage.addListener((message: unknown) => {
         (candidate) => candidate.id === activeDraftId
       );
 
-      if (!draft || draft.end !== null) return;
+      if (!draft) {
+        if (activeDraftId) {
+          activeDraftId = null;
+          refreshSubmissionMenu();
+          updateEditButtonsOnPlayer();
+        }
+        return;
+      }
+
+      if (draft.end !== null) {
+        if (activeDraftId === draft.id) {
+          activeDraftId = null;
+          updateEditButtonsOnPlayer();
+        }
+        return;
+      }
 
       const identity = buildIdentity();
 
@@ -920,6 +1138,9 @@ browser.runtime.onMessage.addListener((message: unknown) => {
           ? editedStart
           : draft.start;
 
+      // Prefer an end the user already typed or set. Only fall back to the
+      // playback position when the draft truly has no end yet. Without this,
+      // pressing start/stop again silently replaced a valid end with "now".
       const endTime =
         typeof editedEnd === "number" &&
         Number.isFinite(editedEnd) &&
@@ -929,6 +1150,13 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       draft.start = startTime;
       draft.end = endTime;
+      draft.category = cachedDraft?.category ?? draft.category;
+
+      // Release the draft so the next button press starts a new segment
+      // instead of repeatedly trying to complete this one.
+      if (activeDraftId === draft.id) {
+        activeDraftId = null;
+      }
 
       refreshSubmissionMenu();
       renderMarkersWithRetry();
@@ -1002,8 +1230,7 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       try {
         const response = await browser.runtime.sendMessage({
-          type: "MUXCUT_GET_LOCAL_DRAFTS",
-          externalId: targetExternalId
+          type: "MUXCUT_GET_ALL_LOCAL_DRAFTS"
         });
 
         if (!response?.ok) {
@@ -1014,7 +1241,17 @@ browser.runtime.onMessage.addListener((message: unknown) => {
           return;
         }
 
-        const loadedDrafts = (response.drafts ?? []).map((draft: any) => ({
+        const slug = identity.urlSlug;
+
+        // Canonical IDs can differ between the popup, the importer, and a
+        // freshly loaded content script. Match on the stable Rumble slug too.
+        const relevantDrafts = (response.drafts ?? []).filter(
+          (draft: any) =>
+            draft.externalId === targetExternalId ||
+            (slug && draft.rumbleSlug === slug)
+        );
+
+        const loadedDrafts = relevantDrafts.map((draft: any) => ({
           id: draft.id,
           start: Number(draft.startSeconds),
           end: Number(draft.endSeconds),
@@ -1022,14 +1259,25 @@ browser.runtime.onMessage.addListener((message: unknown) => {
           persisted: true
         }));
 
+        // Keep every unsaved draft, not just open-ended ones. A draft that
+        // was stopped locally but not yet persisted must survive reloads.
+        const unsavedDrafts = muxCutDrafts.filter((draft) => !draft.persisted);
+
         const seenDraftIds = new Set<string>();
-        muxCutDrafts = loadedDrafts.filter((draft: any) => {
-          if (seenDraftIds.has(draft.id)) return false;
-          seenDraftIds.add(draft.id);
-          return true;
-        });
+        muxCutDrafts = [...loadedDrafts, ...unsavedDrafts]
+          .filter((draft: any) => {
+            if (seenDraftIds.has(draft.id)) return false;
+            seenDraftIds.add(draft.id);
+            return true;
+          })
+          .sort((a: any, b: any) => a.start - b.start);
 
         refreshSubmissionMenu();
+
+        // Drafts are loaded after the player mounts, so the initial marker
+        // render sees an empty list. Rerender explicitly once persistence has
+        // populated muxCutDrafts.
+        renderMarkersWithRetry();
       } catch (error) {
         console.warn(
           "[MuxCut browser addon] Could not load local drafts:",
@@ -1061,6 +1309,20 @@ browser.runtime.onMessage.addListener((message: unknown) => {
 
       submissionNotice = null;
       draftReviewOpen = false;
+
+      // Closing the review ends the recording session. Keep an already
+      // completed draft untouched, but never leave a pointer that would make
+      // the next Start press rewrite an existing segment.
+      if (activeDraftId !== null) {
+        const draft = muxCutDrafts.find(
+          (candidate) => candidate.id === activeDraftId
+        );
+        if (!draft || draft.end !== null) {
+          activeDraftId = null;
+        }
+      }
+
+      updateEditButtonsOnPlayer();
     };
 
     const renderDraftReview = () => {
@@ -1162,9 +1424,15 @@ browser.runtime.onMessage.addListener((message: unknown) => {
                 deleteSponsorTime: (index: number) => {
           const draft = muxCutDrafts[index];
           if (!draft) return;
+          const wasActive = activeDraftId === draft.id;
           muxCutDrafts.splice(index, 1);
           submissionDraftCache.delete(draft.id);
-          if (activeDraftId === draft.id) activeDraftId = null;
+          if (wasActive) {
+            activeDraftId = null;
+            // Deleting the open draft cancels recording, so the toolbar must
+            // immediately return to "Start segment".
+            updateEditButtonsOnPlayer();
+          }
           refreshSubmissionMenu();
         },
         lockedCategories: [],
@@ -1183,12 +1451,79 @@ browser.runtime.onMessage.addListener((message: unknown) => {
             void video.play();
           }
         },
-        updateDraftCategory: (category: string, index: number) => {
+        updateDraftTimes: (start: number, end: number, index: number) => {
+          // A start-only edit leaves the draft incomplete, matching
+          // SponsorBlock's isSegmentCreationInProgress(). Only a committed
+          // end finishes the recording session, handled below.
+          const draft = muxCutDrafts[index];
+          if (!draft) return;
+
+          const previousEnd = draft.end;
+
+          if (Number.isFinite(start) && start >= 0) {
+            draft.start = start;
+          }
+          if (Number.isFinite(end) && end > draft.start) {
+            draft.end = end;
+          }
+
+          // Only end the recording session when the END value itself was
+          // committed. Editing the start timestamp must not flip the toolbar
+          // from "stop segment" to "start new segment".
+          const endWasCommitted =
+            draft.id === activeDraftId &&
+            draft.end !== null &&
+            draft.end !== previousEnd;
+
+          if (endWasCommitted) {
+            activeDraftId = null;
+            updateEditButtonsOnPlayer();
+          }
+
+          // Keep the editor cache in lockstep with the draft. This cache is
+          // what syncSubmissionDrafts() returns to the editor, so a stale
+          // entry here makes other drafts inherit this draft's timestamps.
+          const cached = submissionDraftCache.get(draft.id);
+          if (cached) {
+            cached.segment[0] = draft.start;
+            cached.segment[1] = draft.end ?? NaN;
+          }
+
+          renderMarkersWithRetry();
+
+          if (draft.persisted && draft.id) {
+            void browser.runtime.sendMessage({
+              type: "MUXCUT_UPDATE_LOCAL_DRAFT",
+              id: draft.id,
+              startSeconds: draft.start,
+              endSeconds: draft.end
+            }).catch((error) =>
+              console.warn("[MuxCut] time update failed:", error)
+            );
+          }
+        },
+        updateDraftCategory: (
+          category: string,
+          index: number,
+          hadEndBeforeCategory?: boolean
+        ) => {
           const draft = muxCutDrafts[index];
           if (draft) {
             draft.category = category;
             const cached = submissionDraftCache.get(draft.id);
             if (cached) cached.category = category as never;
+
+            // Category changes can implicitly fill an end (Intermission is
+            // Full Video, Outro previously used the video duration). That is
+            // not a user end-commit, so restore the open draft.
+            if (hadEndBeforeCategory === false) {
+              draft.end = null;
+              if (cached) cached.segment[1] = NaN;
+              if (activeDraftId === null) {
+                activeDraftId = draft.id;
+              }
+              updateEditButtonsOnPlayer();
+            }
             renderMarkersWithRetry();
             if (draft.persisted && draft.id) {
               void browser.runtime.sendMessage({
@@ -1283,6 +1618,11 @@ browser.runtime.onMessage.addListener((message: unknown) => {
                 updateEditButtonsOnPlayer();
                 renderMarkersWithRetry();
 
+                // Rebuild the visible review rows from the now-empty draft
+                // list. Clearing the arrays alone leaves the old rows mounted
+                // until the menu is refreshed or closed.
+                refreshSubmissionMenu();
+
                 for (const draft of submittedDrafts) {
                   if (!draft.persisted || !draft.id) continue;
 
@@ -1294,6 +1634,20 @@ browser.runtime.onMessage.addListener((message: unknown) => {
                   } catch (error) {
                     console.warn(
                       "[MuxCut] Could not delete submitted draft:",
+                      error
+                    );
+                  }
+                }
+
+                // Pull the freshly submitted segments so the progress bar
+                // shows their markers immediately instead of after a reload.
+                const refreshedIdentity = buildIdentity();
+                if (refreshedIdentity.externalId) {
+                  try {
+                    await loadMuxCutSegments(refreshedIdentity.externalId);
+                  } catch (error) {
+                    console.warn(
+                      "[MuxCut] Could not refresh segments after submit:",
                       error
                     );
                   }

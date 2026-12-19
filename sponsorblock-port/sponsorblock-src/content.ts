@@ -75,6 +75,10 @@ const endTimeSkipBuffer = 0.5;
 let sponsorDataFound = false;
 //the actual sponsorTimes if loaded and UUIDs associated with them
 let sponsorTimes: SponsorTime[] = [];
+// Segments submitted on this page instance. Used to prevent an in-flight
+// sponsorsLookup() response from erasing a submission before the server
+// includes it in the returned segment list.
+let recentlySubmittedSegments: SponsorTime[] = [];
 let existingChaptersImported = false;
 let importingChaptersWaitingForFocus = false;
 let importingChaptersWaiting = false;
@@ -638,10 +642,44 @@ function durationChangeListener(): void {
  * Triggered once the video is ready.
  * This is mainly to attach to embedded players who don't have a video element visible.
  */
+let playerControlsRetry: ReturnType<typeof setInterval> | null = null;
+let playerControlsRetryTimeout: ReturnType<typeof setTimeout> | null = null;
+
+/**
+ * Rumble may not render its control bar until after loadstart.
+ * Retry briefly so the buttons appear as soon as the bar exists,
+ * without waiting for the first play/pause interaction.
+ */
+function startPlayerControlsRetry(): void {
+    if (playerButtons.submit?.button) return;
+    if (playerControlsRetry) return;
+
+    playerControlsRetry = setInterval(() => {
+        if (playerButtons.submit?.button) {
+            if (playerControlsRetry) clearInterval(playerControlsRetry);
+            playerControlsRetry = null;
+            if (playerControlsRetryTimeout) clearTimeout(playerControlsRetryTimeout);
+            playerControlsRetryTimeout = null;
+            return;
+        }
+
+        if (getControls()) {
+            updateVisibilityOfPlayerControlsButton();
+        }
+    }, 500);
+
+    playerControlsRetryTimeout = setTimeout(() => {
+        if (playerControlsRetry) clearInterval(playerControlsRetry);
+        playerControlsRetry = null;
+        playerControlsRetryTimeout = null;
+    }, 60000);
+}
+
 function videoOnReadyListener(): void {
     createPreviewBar();
     updatePreviewBar();
-    updateVisibilityOfPlayerControlsButton()
+    updateVisibilityOfPlayerControlsButton();
+    startPlayerControlsRetry();
 }
 
 function cancelSponsorSchedule(): void {
@@ -929,6 +967,9 @@ let lastPlaybackSpeed = 1;
 let setupVideoListenersFirstTime = true;
 function setupVideoListeners(video: HTMLVideoElement) {
     if (!video) return; // Maybe video became invisible
+
+    // Start before loadstart: Rumble may not fire loadstart until first play.
+    startPlayerControlsRetry();
 
     //wait until it is loaded
     video.addEventListener('loadstart', videoOnReadyListener)
@@ -1244,6 +1285,17 @@ async function sponsorsLookup(keepOldSubmissions = true, ignoreCache = false) {
             sponsorTimes = receivedSegments;
             existingChaptersImported = false;
 
+            // Keep submissions made on this page instance even if the server
+            // response was generated before they were accepted.
+            for (const segment of recentlySubmittedSegments) {
+                if (!sponsorTimes.some((existing) => existing.UUID === segment.UUID
+                        || (existing.segment[0] === segment.segment[0]
+                            && existing.segment[1] === segment.segment[1]))) {
+                    sponsorTimes.push(segment);
+                }
+            }
+            sponsorTimes.sort((a, b) => a.segment[0] - b.segment[0]);
+
             if (keepOldSubmissions) {
                 for (const segment of oldSegments) {
                     const otherSegment = sponsorTimes.find((other) => segment.UUID === other.UUID);
@@ -1479,7 +1531,10 @@ function updatePreviewBar(): void {
         }
     });
 
-    previewBar.set(previewBarSegments.filter((segment) => segment.actionType !== ActionType.Full), getVideoDuration())
+    previewBar.set(
+        previewBarSegments.filter((segment) => segment.actionType !== ActionType.Full),
+        getVideo()?.duration || getVideoDuration()
+    )
     if (getVideo()) updateActiveSegment(getCurrentTime());
 
     if (Config.config.showTimeWithSkips) {
@@ -2563,8 +2618,14 @@ async function sendSubmitMessage(): Promise<boolean> {
             }
         } catch(e) {} // eslint-disable-line no-empty
 
+        // Ensure new submissions pass the preview bar visibility filter
+        newSegments.forEach((segment) => {
+            segment.hidden = SponsorHideType.Visible;
+        });
+
         // Add submissions to current sponsors list
         sponsorTimes = (sponsorTimes || []).concat(newSegments).sort((a, b) => a.segment[0] - b.segment[0]);
+        recentlySubmittedSegments.push(...newSegments);
 
         // Increase contribution count
         Config.config.sponsorTimesContributed = Config.config.sponsorTimesContributed + sponsorTimesSubmitting.length;
@@ -2578,6 +2639,13 @@ async function sendSubmitMessage(): Promise<boolean> {
 
         updatePreviewBar();
         updateCategoryPill();
+
+        // Rumble can update its player UI just after submission, so redraw
+        // once more after the current tick. This makes the submitted segment
+        // appear immediately without requiring a page refresh.
+        setTimeout(() => {
+            updatePreviewBar();
+        }, 250);
 
         return true;
     } else {

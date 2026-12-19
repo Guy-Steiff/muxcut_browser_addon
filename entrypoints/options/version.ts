@@ -1,1 +1,1 @@
-export const MUXCUT_VERSION = "0.1.0";
+export const MUXCUT_VERSION = chrome.runtime.getManifest().version;

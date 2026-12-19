@@ -6,7 +6,22 @@ export default defineConfig({
     name: "MuxCut browser addon",
     description:
       "Adds segment creation, skipping, and submission controls to Rumble video pages. Independent, not affiliated with Rumble.",
-    version: "0.1.0",
+    icons: {
+      16: "icon/sponsorcut-cascade-4.svg",
+      32: "icon/sponsorcut-cascade-4.svg",
+      48: "icon/sponsorcut-cascade-4.svg",
+      96: "icon/sponsorcut-cascade-4.svg",
+      128: "icon/sponsorcut-cascade-4.svg"
+    },
+    action: {
+      default_icon: {
+        16: "icon/sponsorcut-cascade-4.svg",
+        32: "icon/sponsorcut-cascade-4.svg",
+        48: "icon/sponsorcut-cascade-4.svg",
+        96: "icon/sponsorcut-cascade-4.svg",
+        128: "icon/sponsorcut-cascade-4.svg"
+      }
+    },
     options_ui: {
       open_in_tab: true
     },

@@ -289,7 +289,11 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
         });
     }
 
-    categoryChangeListener(index: number, category: Category): void {
+    categoryChangeListener(
+        index: number,
+        category: Category,
+        hadEndBeforeCategory?: boolean
+    ): void {
         const dialogWidth = this.noticeRef?.current?.getElement()?.current?.offsetWidth;
         if (category !== "chooseACategory" && Config.config.showCategoryGuidelines
                 && getVideo().offsetWidth > dialogWidth * 2) {
@@ -319,6 +323,21 @@ class SubmissionNoticeComponent extends React.Component<SubmissionNoticeProps, S
             this.guidelinesReminder?.close();
             this.guidelinesReminder = null;
         }
+
+        // Forward the category change to MuxCut so an open, end-less draft
+        // is not treated as finished by an implicit category-generated end.
+        const container = this.props.contentContainer() as unknown as {
+            updateDraftCategory?: (
+                category: string,
+                index: number,
+                hadEndBeforeCategory?: boolean
+            ) => void;
+        };
+        container.updateDraftCategory?.(
+            category,
+            index,
+            hadEndBeforeCategory
+        );
     }
 }
 

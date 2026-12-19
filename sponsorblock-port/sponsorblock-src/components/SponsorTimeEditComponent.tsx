@@ -345,7 +345,19 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
         sponsorTimeEdits[index] = targetValue;
         if (index === 0 && sponsorTime.actionType === ActionType.Poi) sponsorTimeEdits[1] = targetValue;
 
-        this.setState({sponsorTimeEdits}, () => this.saveEditTimes());
+        this.setState({sponsorTimeEdits}, () => {
+            this.saveEditTimes();
+            const container = this.props.contentContainer() as unknown as {
+                updateDraftTimes?: (start: number, end: number, index: number) => void;
+            };
+            if (container.updateDraftTimes) {
+                container.updateDraftTimes(
+                    sponsorTime.segment[0],
+                    sponsorTime.segment[1],
+                    this.props.index
+                );
+            }
+        });
     }
 
     changeTimesWhenScrolling(index: number, e: React.WheelEvent, sponsorTime: SponsorTime): void {
@@ -414,8 +426,18 @@ class SponsorTimeEditComponent extends React.Component<SponsorTimeEditProps, Spo
 
     checkToShowFullVideoWarning(): void {
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
-        const segmentDuration = sponsorTime.segment[1] - sponsorTime.segment[0];
-        const videoPercentage = segmentDuration / getVideoDuration();
+        const duration = getVideoDuration();
+        const segmentEnd = sponsorTime.segment[1];
+
+        // An open MuxCut draft has no real end yet. The editor temporarily
+        // fills that end with the video duration, which must not trigger the
+        // long-segment warning.
+        if (!Number.isFinite(segmentEnd) || Math.abs(segmentEnd - duration) < 0.01) {
+            return;
+        }
+
+        const segmentDuration = segmentEnd - sponsorTime.segment[0];
+        const videoPercentage = segmentDuration / duration;
 
         if (videoPercentage > 0.6 && !this.fullVideoWarningShown 
                 && (sponsorTime.category === "sponsor" || sponsorTime.category === "selfpromo" || sponsorTime.category === "chooseACategory")) {
@@ -497,11 +519,27 @@ getCategoryLockedClass(category: string): string {
         }
 
         const sponsorTime = this.props.contentContainer().sponsorTimesSubmitting[this.props.index];
+        const hadEndBeforeCategory =
+            sponsorTime.segment.length > 1 &&
+            typeof sponsorTime.segment[1] === "number" &&
+            Number.isFinite(sponsorTime.segment[1]);
+
         this.handleReplacingLostTimes(chosenCategory, sponsorTime.actionType, sponsorTime);
         this.saveEditTimes();
 
         if (this.props.categoryChangeListener) {
-            this.props.categoryChangeListener(this.props.index, chosenCategory);
+            // MuxCut: category selection must never finish an open draft.
+            // Pass whether an end already existed so the draft layer can
+            // undo any implicit end the action type just added.
+            (this.props.categoryChangeListener as unknown as (
+                index: number,
+                category: Category,
+                hadEndBefore: boolean
+            ) => void)(
+                this.props.index,
+                chosenCategory,
+                hadEndBeforeCategory
+            );
         }
     }
 
@@ -675,12 +713,28 @@ getCategoryLockedClass(category: string): string {
                 // Only start time is valid, still an incomplete segment
                 sponsorTimesSubmitting[this.props.index].segment[0] = startTime;
             }
-        } else if (this.state.sponsorTimeEdits[1] === null && category === "outro" && !sponsorTimesSubmitting[this.props.index].segment[1]) {
-            sponsorTimesSubmitting[this.props.index].segment[1] = getVideoDuration();
-            this.props.contentContainer().updateEditButtonsOnPlayer();
         }
 
         sponsorTimesSubmitting[this.props.index].category = category;
+
+        // Mirror committed times into the MuxCut draft layer. This covers
+        // typed values, the "Now" button, and the "End" button, not just the
+        // one input handler that previously called updateDraftTimes.
+        const committedSegment = sponsorTimesSubmitting[this.props.index]?.segment;
+        const muxCutContainer = this.props.contentContainer() as unknown as {
+            updateDraftTimes?: (start: number, end: number, index: number) => void;
+        };
+        if (
+            committedSegment &&
+            committedSegment.length > 1 &&
+            typeof muxCutContainer.updateDraftTimes === "function"
+        ) {
+            muxCutContainer.updateDraftTimes(
+                committedSegment[0],
+                committedSegment[1],
+                this.props.index
+            );
+        }
 
         const actionType = this.getNextActionType(category, this.actionTypeOptionRef?.current?.value as ActionType);
         sponsorTimesSubmitting[this.props.index].actionType = actionType;

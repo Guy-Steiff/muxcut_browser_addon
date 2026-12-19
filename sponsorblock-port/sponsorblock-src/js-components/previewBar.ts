@@ -339,13 +339,10 @@ class PreviewBar {
         }
 
         this.updatePageElements();
-        // Sometimes video duration is inaccurate, pull from accessibility info
-        const ariaDuration = parseInt(this.progressBar?.getAttribute('aria-valuemax')) ?? 0;
-        const multipleActiveVideos = [...document.querySelectorAll("video")].filter((v) => isVisible(v)).length > 1;
-        if (!multipleActiveVideos && ariaDuration && Math.abs(ariaDuration - this.videoDuration) > 3) {
-            this.videoDuration = ariaDuration;
-        }
-
+        // MuxCut runs on Rumble. Rumble's progress bar aria-valuemax is not
+        // reliably a video duration in seconds, and overriding the real
+        // duration makes draft segment markers render in the wrong place.
+        // Use only the duration passed in by the caller.
         this.update();
     }
 
